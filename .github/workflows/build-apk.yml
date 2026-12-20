@@ -1,3 +1,4 @@
+
 name: Build Android APK
 
 on:
@@ -8,6 +9,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -19,8 +21,33 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Extract project
+        run: unzip absent-report-android-source.zip
+
+      - name: Fix Java and Kotlin versions
         run: |
-          unzip absent-report-android-source.zip
+          python - <<'PY'
+          from pathlib import Path
+
+          p = Path("absent-report-android/app/build.gradle")
+          s = p.read_text()
+
+          if "compileOptions" not in s:
+              s = s.replace("android {", """android {
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          """, 1)
+
+          if "kotlinOptions" not in s:
+              s = s.replace("android {", """android {
+              kotlinOptions {
+                  jvmTarget = '17'
+              }
+          """, 1)
+
+          p.write_text(s)
+          PY
 
       - name: Build APK
         working-directory: absent-report-android
